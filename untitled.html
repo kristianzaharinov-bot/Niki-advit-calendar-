@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advent Calendar for Niki</title>
+    <style>
+        :root {
+            --primary: #900C3F;
+            --primary-light: #C70039;
+            --secondary: #FF5733;
+            --light: #F9F7E8;
+            --locked: #BDC3C7;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--light);
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            color: var(--primary);
+            margin-bottom: 5px;
+        }
+
+        p.subtitle {
+            margin-top: 0;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+            width: 100%;
+            max-width: 800px;
+        }
+
+        .door {
+            background-color: var(--primary);
+            color: white;
+            border-radius: 10px;
+            height: 120px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: transform 0.2s, background-color 0.2s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            text-align: center;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+
+        .door:hover:not(.locked) {
+            transform: scale(1.05);
+            background-color: var(--primary-light);
+        }
+
+        .door.locked {
+            background-color: var(--locked);
+            cursor: not-allowed;
+            color: #7F8C8D;
+        }
+
+        .door .date-sub {
+            font-size: 0.8rem;
+            margin-top: 5px;
+            opacity: 0.8;
+        }
+
+        /* Modal styling */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.7);
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 500px;
+            width: 80%;
+            text-align: center;
+            position: relative;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #aaa;
+        }
+
+        .close-btn:hover {
+            color: #333;
+        }
+
+        #modal-day {
+            color: var(--primary);
+            margin-top: 0;
+        }
+
+        #modal-text {
+            font-size: 1.2rem;
+            line-height: 1.6;
+            margin-top: 20px;
+            white-space: pre-line;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Advent Calendar for Niki</h1>
+    <p class="subtitle">Click the doors to reveal your daily surprise</p>
+
+    <div class="calendar-grid" id="calendar"></div>
+
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal()">&times;</span>
+            <h2 id="modal-day"></h2>
+            <div id="modal-text"></div>
+        </div>
+    </div>
+
+    <script>
+        const adventData = {
+            1: "The first thing a thought the day a saw you was 'wow she is so butifall a need her in my life'",
+            2: "Voucher for breakfast in bed you pick a day",
+            3: "Three things a like about you:\n1. I love how you look\n2. I love your lips and eyes and cute little face\n3. And I love who you are as a person",
+            4: "The day we meet was November 25 at 6:54, a will never forget it",
+            5: "Voucher for a surprise diner, a will only tell you where and what to wear",
+            6: "I love music but you know what a love more its you",
+            7: "What a love about you when a wake up is that you text me good morning every time",
+            8: "Voucher for no phones for a hour, just you and me",
+            9: "A place a want to visit with you before the year ends is your city",
+            10: "The time a laugh most with you was when we meet for the first time all the way to now",
+            11: "Thank you for coming into my life, you don't know how much you mean to me. If it was not you, a would probably not be here",
+            12: "Voucher for 20 minutes massage, no rush",
+            13: "I love you freky Niki",
+            14: "Somting a learned thanks to you is that there is actually real love",
+            15: "Voucher for you pick a movie and a dont complaint",
+            16: "What a thought the first time a said 'I love you' was 'damn she is gonna think am weird, she is gonna block me'. But you stayed and you returned the love, so thats why we are here now",
+            17: "I plan for us in January a secret",
+            18: "If a had to describe you in three words, a'd say 'most perfect ever'",
+            19: "You still haven't cooked me a meal, sooooo let's do that",
+            20: "The song that always reminds me of you is 'Banana Pie' because it was what a was listening to when a started talking to you",
+            21: "A tiny memory to me that means the world is when a showed you how weird a was and you returned with the same energy",
+            22: "A voucher for a whole day doing whatever you want",
+            23: "The thing a am most excited about next year is that am turning 18, so a can spend more time with you",
+            24: "Merry Christmas my love! What you mean to me is the world. I cant imagine living without you. Every day in my life, you are the best thing ever that happened to me, and a will always love you. Even if we haven't met or talked yet (which I hope we did), I love you to the end of the universe and back 💋💋💋"
+        };
+
+        const currentYear = new Date().getFullYear();
+        // Testing override: set this to 2026 to test seeing all doors as open/locked based on Dec 1st
+        const simulatedCurrentDate = new Date(currentYear, 11, 1).getTime(); 
+
+        const calendarGrid = document.getElementById('calendar');
+        const modal = document.getElementById('modal');
+        const modalDay = document.getElementById('modal-day');
+        const modalText = document.getElementById('modal-text');
+
+        for (let day = 1; day <= 24; day++) {
+            const door = document.createElement('div');
+            door.classList.add('door');
+            
+            const doorDate = new Date(currentYear, 11, day).getTime();
+            const isUnlocked = simulatedCurrentDate >= doorDate;
+
+            if (isUnlocked) {
+                door.innerHTML = `${day}<div class="date-sub">Dec ${day}</div>`;
+                door.onclick = () => openModal(day, adventData[day]);
+            } else {
+                door.classList.add('locked');
+                door.innerHTML = `${day}<span class="date-sub">Locked</span>`;
+            }
+            calendarGrid.appendChild(door);
+        }
+
+        function openModal(day, text) {
+            modalDay.innerText = `Door ${day}`;
+            modalText.innerText = text;
+            modal.style.display = 'flex';
+        }
+
+        function closeModal() {
+            modal.style.display = 'none';
+        }
+
+        window.onclick = function(event) {
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+    </script>
+</body>
+</html>
